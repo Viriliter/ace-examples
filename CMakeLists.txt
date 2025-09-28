@@ -6,73 +6,80 @@ project(ACE_Examples
     LANGUAGES CXX
 )
 
+# ---------------------------
 # Set C++ standard
+# ---------------------------
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(ACE_ROOT $ENV{ACE_ROOT})
 set(TAO_ROOT $ENV{TAO_ROOT})
 
-# Find ACE library
+# ---------------------------
+# Locate ACE includes
+# ---------------------------
 find_path(ACE_INCLUDE_DIR ace/ACE.h
-    HINTS /usr/include /usr/local/include ${ACE_ROOT}
+    HINTS ${ACE_ROOT} /usr/include /usr/local/include
     PATH_SUFFIXES ace
 )
 
-find_library(ACE_LIBRARY
-    NAMES ACE ace
-    HINTS /usr/lib /usr/local/lib ${ACE_ROOT}/lib
-)
-
-if(ACE_INCLUDE_DIR AND ACE_LIBRARY)
-    add_library(ACE::ACE UNKNOWN IMPORTED)
-    set_target_properties(ACE::ACE PROPERTIES
-        IMPORTED_LOCATION "${ACE_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${ACE_INCLUDE_DIR}"
-    )
-    message(STATUS "Found ACE: ${ACE_LIBRARY}")
-    message(STATUS "ACE include directory: ${ACE_INCLUDE_DIR}")
-else()
-    set(ACE_FOUND FALSE)
-    message(FATAL_ERROR "ACE library not found. Please install ACE or set ACE_ROOT environment variable.")
+if(NOT ACE_INCLUDE_DIR)
+    message(FATAL_ERROR "Could not find ACE headers (ace/ACE.h). Set ACE_ROOT correctly.")
 endif()
 
-# Find TAO library
-find_library(TAO_LIBRARY
-    NAMES TAO tao
-    HINTS /usr/lib /usr/local/lib ${ACE_ROOT}/lib ${TAO_ROOT}/lib
+# ---------------------------
+# Find all libraries under $ACE_ROOT/lib
+# ---------------------------
+file(GLOB ACE_LIB_FILES "${ACE_ROOT}/lib/*")
+
+foreach(libfile IN LISTS ACE_LIB_FILES)
+    get_filename_component(libname ${libfile} NAME_WE)
+
+    # Skip if not a real library
+    if(NOT libname MATCHES "^(lib)?[A-Za-z0-9_]+$")
+        continue()
+    endif()
+
+    # Remove 'lib' prefix if present
+    string(REGEX REPLACE "^lib" "" target_name ${libname})
+
+    # Create target name like ACE::TAO_PortableServer
+    string(REPLACE "-" "_" target_name ${target_name})
+    set(target ACE::${target_name})
+
+    if(NOT TARGET ${target})
+        add_library(${target} UNKNOWN IMPORTED)
+        set_target_properties(${target} PROPERTIES
+            IMPORTED_LOCATION ${libfile}
+            INTERFACE_INCLUDE_DIRECTORIES ${ACE_INCLUDE_DIR}
+    )
+        message(STATUS "Registered ${target} -> ${libfile}")
+    endif()
+endforeach()
+
+# ---------------------------
+# Find tao_idl
+# ---------------------------
+find_program(TAO_IDL_EXECUTABLE tao_idl
+    HINTS ${ACE_ROOT}/bin ${TAO_ROOT}/bin
 )
 
-find_library(TAO_PORTABLESERVER_LIBRARY
-    NAMES TAO_PortableServer tao_PortableServer
-    HINTS /usr/lib /usr/local/lib ${ACE_ROOT}/lib ${TAO_ROOT}/lib
-)
-
-if(TAO_LIBRARY)
-    add_library(ACE::TAO UNKNOWN IMPORTED)
-    set_target_properties(ACE::TAO PROPERTIES
-        IMPORTED_LOCATION "${TAO_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${ACE_INCLUDE_DIR}"
-    )
-    message(STATUS "Found TAO: ${TAO_LIBRARY}")
+if(NOT TAO_IDL_EXECUTABLE)
+    message(FATAL_ERROR "tao_idl not found. Please ensure ACE_ROOT/TAO_ROOT is set.")
 endif()
 
-if(TAO_PORTABLESERVER_LIBRARY)
-    add_library(ACE::TAO_PortableServer UNKNOWN IMPORTED)
-    set_target_properties(ACE::TAO_PortableServer PROPERTIES
-        IMPORTED_LOCATION "${TAO_PORTABLESERVER_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${ACE_INCLUDE_DIR}"
-    )
-    message(STATUS "Found TAO PortableServer: ${TAO_PORTABLESERVER_LIBRARY}")
-endif()
-
+# ---------------------------
 # Add subdirectories for each example
+# ---------------------------
 add_subdirectory(hello_reactor)
 add_subdirectory(basic_tcp_server_client)
 add_subdirectory(basic_multicast)
 add_subdirectory(basic_corba_call)
+add_subdirectory(basic_corba_naming_service)
 
-# Optional: Print build information
+# ---------------------------
+# Print build information
+# ---------------------------
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "C++ compiler: ${CMAKE_CXX_COMPILER}")
 message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")

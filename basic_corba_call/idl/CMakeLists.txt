@@ -9,18 +9,9 @@ set(GENERATED_HEADERS
     ${CMAKE_CURRENT_BINARY_DIR}/HelloS.h
 )
 
-# Find tao_idl
-find_program(TAO_IDL_EXECUTABLE tao_idl
-    HINTS ${ACE_ROOT}/bin ${TAO_ROOT}/bin
-)
-
-if(NOT TAO_IDL_EXECUTABLE)
-    message(FATAL_ERROR "tao_idl not found. Please ensure ACE_ROOT/TAO_ROOT is set.")
-endif()
-
 # Generate stubs & skeletons using tao_idl
 add_custom_command(
-    OUTPUT HelloC.cpp HelloC.h HelloS.cpp HelloS.h
+    OUTPUT ${GENERATED_SOURCES} ${GENERATED_HEADERS}
     COMMAND ${TAO_IDL_EXECUTABLE} -o ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/${IDL_FILE}
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${IDL_FILE}
     COMMENT "Generating stubs/skeletons from ${IDL_FILE}"
