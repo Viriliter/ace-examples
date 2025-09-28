@@ -52,7 +52,7 @@ foreach(libfile IN LISTS ACE_LIB_FILES)
         set_target_properties(${target} PROPERTIES
             IMPORTED_LOCATION ${libfile}
             INTERFACE_INCLUDE_DIRECTORIES ${ACE_INCLUDE_DIR}
-    )
+        )
         message(STATUS "Registered ${target} -> ${libfile}")
     endif()
 endforeach()
@@ -76,6 +76,7 @@ add_subdirectory(basic_tcp_server_client)
 add_subdirectory(basic_multicast)
 add_subdirectory(basic_corba_call)
 add_subdirectory(basic_corba_naming_service)
+add_subdirectory(tao_multicast)
 
 # ---------------------------
 # Print build information

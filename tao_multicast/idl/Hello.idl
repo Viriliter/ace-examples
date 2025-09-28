@@ -1,0 +1,5 @@
+module HelloApp {
+  interface Hello {
+    void say_hello();
+  };
+};
